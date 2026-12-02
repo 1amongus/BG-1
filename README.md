@@ -27,9 +27,10 @@ on it.
    Linguistics Group, University of Hyderabad)."
 3. **Permission.** Prof. Amba Kulkarni granted full permission to render
    these books (14 November 2026), including rendering other Samsaadhanii
-   books as well. At her suggestion, relations containing द्योतक will be
-   grayed in the graphs (presentation only, source data unchanged) — counted
-   (443 displayed relations in the Gita data) but not yet applied.
+   books as well. At her suggestion, relations containing द्योतक are
+   grayed in the graphs (presentation only, source data unchanged) —
+   applied and verified live 19 November 2026: 425 distinct dyotaka graph
+   nodes, rendering as 474 grayed labels across the 700 verse views.
 4. **Non-commercial, open source.** The author intends this project to stay
    non-commercial and open source. No license file has been added yet — ask
    the author before redistributing.
@@ -245,12 +246,12 @@ python3 -m http.server 8000
   sibling `kriyapada-quiz.html` shows a second pattern (tap the kriyapada
   chips; finite verbs only, decided by lakara in the morph, never by graph
   hub).
-- **Gray the द्योतक relations.** The commitment is made and the count is
-  known (443 displayed relations in the Gita data, across 346 of 700
-  verses). Implementation: in `kFlowTree`/`kNodeBox`, render nodes whose
-  displayed relation contains द्योतक in a muted style — presentation only,
-  source data unchanged. On the two dual-relation records, gray only the
-  dyotaka edge.
+- **Gray the द्योतक relations.** Done and verified live 19 November 2026
+  (425 distinct dyotaka graph nodes, 474 grayed labels across the 700 verse
+  views). Implementation: in `kFlowTree`/`kNodeBox`, nodes whose displayed
+  relation contains द्योतक render in a muted style — presentation only,
+  source data unchanged. On the two dual-relation records, only the
+  dyotaka edge is grayed.
 - **Relink or remove the Study Reader.** The `#option-b` reader view is
   fully built but unlinked from home. Either add its tile back or remove
   the view and its `renderReader*` functions.
@@ -292,7 +293,7 @@ live with a `?v=<commit>` URL (see the cache-lag note above).
   graphs and the 14 largest pada tables (27–34 rows). The rest of the app
   has zero page scroll by design.
 - Progress resets on reload (no persistence yet).
-- द्योतक graying is committed and counted but not yet applied.
+- द्योतक graying is applied and verified live (19 November 2026).
 - The Study Reader view is built but unlinked from home.
 
 ## Credits
