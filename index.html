@@ -754,6 +754,7 @@
         .desk-sidebar [aria-current] { background: var(--gold-soft); border-color: var(--gold); }
         .desk-verse-link.done { color: var(--good); }
         #deskStreakSlot { font-size: 14px; color: var(--ink-soft); }
+  #homeStreak { display: none; }
         .wrap { margin: 0 0 0 272px; max-width: none; width: calc(100% - 272px); padding: 0 28px; }
         .screen { max-width: none; }
         #screen-home { overflow-y: auto; padding: 24px 0; }
@@ -995,6 +996,7 @@
           <div class="path-top">
             <span class="stat"><span class="n" id="statDone">० / १०</span> verses done</span>
             <span class="stat"><span class="n" id="statXp">०</span> XP</span>
+  <span class="stat" id="homeStreak">\uD83D\uDD25 No streak yet</span>
             <span class="spacer"></span>
             <button class="btn" id="startBtn">Start verse १</button>
           </div>
@@ -17945,15 +17947,21 @@
       /* ================= Shared state (saved in localStorage; see loadProgress/saveProgress) ================= */
       var done = {};            // "chapter:verse" -> true
       var xp = 0;
+var lastActiveDate = null; // local YYYY-MM-DD of the last day a verse was completed
+var streak = 0;            // consecutive days with at least one completed verse
 
 /* ==== Progress saving (localStorage only; progress never leaves the device) ==== */
 var PROGRESS_KEY = "bg1-progress-v1";
-function loadProgress(){ try { var raw = localStorage.getItem(PROGRESS_KEY); if (!raw) return; var p = JSON.parse(raw); if (!p || typeof p !== "object") return; if (p.done && typeof p.done === "object") { var clean = {}; for (var k in p.done) { if (p.done[k]) clean[k] = true; } done = clean; } if (typeof p.xp === "number" && isFinite(p.xp) && p.xp >= 0) xp = Math.floor(p.xp); if (typeof p.chapter === "number" && isFinite(p.chapter)) { var c = Math.floor(p.chapter); if (c >= 1 && c <= 18) CH = c; } } catch (e) { /* Corrupt or unavailable storage: start fresh. */ } }
-function saveProgress(){ try { localStorage.setItem(PROGRESS_KEY, JSON.stringify({ v: 1, done: done, xp: xp, chapter: CH, updatedAt: new Date().toISOString() })); } catch (e) { /* Storage unavailable (e.g. private browsing): progress stays in memory only. */ } }
-function exportProgress(){ try { var blob = new Blob([JSON.stringify({ v: 1, done: done, xp: xp, chapter: CH, updatedAt: new Date().toISOString() }, null, 2)], { type: "application/json" }); var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "bg1-progress.json"; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 0); } catch (e) { alert("Could not export progress on this device."); } }
-function applyImportedProgress(p){ if (!p || typeof p !== "object") return false; if (p.done !== undefined && (typeof p.done !== "object" || p.done === null || Array.isArray(p.done))) return false; if (p.xp !== undefined && (typeof p.xp !== "number" || !isFinite(p.xp) || p.xp < 0)) return false; if (p.chapter !== undefined && (typeof p.chapter !== "number" || !isFinite(p.chapter) || Math.floor(p.chapter) < 1 || Math.floor(p.chapter) > 18)) return false; var clean = {}; if (p.done) { for (var k in p.done) { if (p.done[k] && /^\d+:\d+$/.test(k)) clean[k] = true; } } done = clean; xp = (typeof p.xp === "number") ? Math.floor(p.xp) : 0; CH = (typeof p.chapter === "number") ? Math.floor(p.chapter) : 1; saveProgress(); setChapter(CH); return true; }
+function loadProgress(){ try { var raw = localStorage.getItem(PROGRESS_KEY); if (!raw) return; var p = JSON.parse(raw); if (!p || typeof p !== "object") return; if (p.done && typeof p.done === "object") { var clean = {}; for (var k in p.done) { if (p.done[k]) clean[k] = true; } done = clean; } if (typeof p.xp === "number" && isFinite(p.xp) && p.xp >= 0) xp = Math.floor(p.xp); if (typeof p.chapter === "number" && isFinite(p.chapter)) { var c = Math.floor(p.chapter); if (c >= 1 && c <= 18) CH = c; } if (typeof p.lastActiveDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(p.lastActiveDate)) lastActiveDate = p.lastActiveDate; if (typeof p.streak === "number" && isFinite(p.streak) && p.streak >= 0) streak = Math.floor(p.streak); } catch (e) { /* Corrupt or unavailable storage: start fresh. */ } }
+function todayLocal(){ var d = new Date(); function p(n){ return (n < 10 ? "0" : "") + n; } return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()); }
+function recordStreakDay(){ var today = todayLocal(); if (lastActiveDate === today) return; var y = new Date(); y.setDate(y.getDate() - 1); function p(n){ return (n < 10 ? "0" : "") + n; } var yesterday = y.getFullYear() + "-" + p(y.getMonth() + 1) + "-" + p(y.getDate()); streak = (lastActiveDate === yesterday) ? streak + 1 : 1; lastActiveDate = today; }
+function streakText(){ return streak > 0 ? "\uD83D\uDD25 " + devNum(streak) + "-day streak" : "\uD83D\uDD25 No streak yet"; }
+function updateStreakDisplays(){ var ds = document.getElementById("deskStreakSlot"); if (ds) ds.textContent = streakText(); var hs = document.getElementById("homeStreak"); if (hs) hs.textContent = streakText(); }
+function saveProgress(){ try { localStorage.setItem(PROGRESS_KEY, JSON.stringify({ v: 1, done: done, xp: xp, chapter: CH, lastActiveDate: lastActiveDate, streak: streak, updatedAt: new Date().toISOString() })); } catch (e) { /* Storage unavailable (e.g. private browsing): progress stays in memory only. */ } }
+function exportProgress(){ try { var blob = new Blob([JSON.stringify({ v: 1, done: done, xp: xp, chapter: CH, lastActiveDate: lastActiveDate, streak: streak, updatedAt: new Date().toISOString() }, null, 2)], { type: "application/json" }); var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "bg1-progress.json"; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 0); } catch (e) { alert("Could not export progress on this device."); } }
+function applyImportedProgress(p){ if (!p || typeof p !== "object") return false; if (p.done !== undefined && (typeof p.done !== "object" || p.done === null || Array.isArray(p.done))) return false; if (p.xp !== undefined && (typeof p.xp !== "number" || !isFinite(p.xp) || p.xp < 0)) return false; if (p.chapter !== undefined && (typeof p.chapter !== "number" || !isFinite(p.chapter) || Math.floor(p.chapter) < 1 || Math.floor(p.chapter) > 18)) return false; if (p.lastActiveDate !== undefined && (typeof p.lastActiveDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(p.lastActiveDate))) return false; if (p.streak !== undefined && (typeof p.streak !== "number" || !isFinite(p.streak) || p.streak < 0)) return false; var clean = {}; if (p.done) { for (var k in p.done) { if (p.done[k] && /^\d+:\d+$/.test(k)) clean[k] = true; } } done = clean; xp = (typeof p.xp === "number") ? Math.floor(p.xp) : 0; CH = (typeof p.chapter === "number") ? Math.floor(p.chapter) : 1; lastActiveDate = (typeof p.lastActiveDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(p.lastActiveDate)) ? p.lastActiveDate : null; streak = (typeof p.streak === "number" && isFinite(p.streak) && p.streak >= 0) ? Math.floor(p.streak) : 0; saveProgress(); setChapter(CH); return true; }
 function importProgressFile(file){ if (!file) return; var reader = new FileReader(); reader.onload = function(){ try { var p = JSON.parse(reader.result); if (applyImportedProgress(p)) { alert("Progress imported."); } else { alert("That file does not look like exported BG-1 progress."); } } catch (e) { alert("That file does not look like exported BG-1 progress."); } }; reader.onerror = function(){ alert("Could not read that file."); }; reader.readAsText(file); }
-function resetProgress(){ if (!confirm("Reset all progress? This clears your completed verses and XP on this device.")) return; done = {}; xp = 0; setChapter(1); refreshPath(); try { localStorage.removeItem(PROGRESS_KEY); } catch (e) {} }
+function resetProgress(){ if (!confirm("Reset all progress? This clears your completed verses and XP on this device.")) return; done = {}; xp = 0; lastActiveDate = null; streak = 0; setChapter(1); refreshPath(); try { localStorage.removeItem(PROGRESS_KEY); } catch (e) {} }
       function dkey(n) { return CH + ":" + n; }
       function chDone() {
         var c = 0;
@@ -18192,6 +18200,7 @@ function resetProgress(){ if (!confirm("Reset all progress? This clears your com
         if (nx !== null) el("node-" + nx).classList.add("next");
         el("statDone").textContent = devNum(chDone()) + " / " + devNum(CV().length);
         el("statXp").textContent = devNum(xp);
+  updateStreakDisplays();
         var sb = el("startBtn");
         if (nx === null) { sb.textContent = "Review verse १"; sb.onclick = function () { openLesson(1); }; }
         else { sb.textContent = (chDone() === 0 ? "Start" : "Continue with") + " verse " + devNum(nx); sb.onclick = function () { openLesson(nx); }; }
@@ -18362,7 +18371,7 @@ function resetProgress(){ if (!confirm("Reset all progress? This clears your com
         });
         if (picked.ok) {
           setFeedback("Correct — सुन्दरम्!", "ok");
-          if (!L.wasDone) { done[dkey(L.v.n)] = true; xp += 10; saveProgress(); L.wasDone = true; }
+          if (!L.wasDone) { done[dkey(L.v.n)] = true; xp += 10; recordStreakDay(); saveProgress(); L.wasDone = true; }
           setAction(L.v.n === CV().length ? "See your result" : "Complete verse " + devNum(L.v.n), true, function () { renderComplete(false); });
         } else {
           setFeedback("Not quite — the green one is this verse. Read it once more, then continue.", "no");
@@ -18513,7 +18522,7 @@ function resetProgress(){ if (!confirm("Reset all progress? This clears your com
       deskSidebar.setAttribute("aria-label", "Study desk");
       deskSidebar.innerHTML = '<button type="button" class="desk-brand">BG-1<small>Learn the Gita verse by verse, through its grammar.</small></button>' +
         '<div class="desk-summary" id="deskSummary" aria-live="polite"></div>' +
-        '<div id="deskStreakSlot">Streak coming soon</div><nav aria-label="Chapters and verses"></nav>' +
+        '<div id="deskStreakSlot">\uD83D\uDD25 No streak yet</div><nav aria-label="Chapters and verses"></nav>' +
         '<button type="button" class="btn ghost" id="deskProgress" aria-controls="progressControls" aria-expanded="false">Progress</button>';
       document.body.insertBefore(deskSidebar, document.querySelector(".wrap"));
       deskSidebar.querySelector(".desk-brand").addEventListener("click", function () {
@@ -18570,6 +18579,7 @@ function resetProgress(){ if (!confirm("Reset all progress? This clears your com
           el("deskVerses" + ch).hidden = ch !== CH || (curScreen !== "chapter" && !L);
         });
         el("deskSummary").innerHTML = completed + " / " + total + " verses done · <strong>" + devNum(xp) + " XP</strong>";
+  updateStreakDisplays();
         Array.prototype.forEach.call(deskSidebar.querySelectorAll("[data-desk-verse]"), function (button) {
           var n = +button.getAttribute("data-desk-verse");
           button.classList.toggle("done", !!done[dkey(n)]);
