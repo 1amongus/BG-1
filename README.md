@@ -22,7 +22,7 @@ on it.
    and never invents analysis to fill the gap.
 2. **Attribute.** Every screen credits the Samsaadhanii e-reader, and the
    home screen carries a thank-you tile linking to
-   https://sanskrit.uohyd.ac.in/scl/ with the sentence: "With gratitude, all
+   https://scl.samsaadhanii.in/scl/ with the sentence: "With gratitude, all
    verse analysis here is from the Samsaadhanii e-reader (Computational
    Linguistics Group, University of Hyderabad)."
 3. **Permission.** Prof. Amba Kulkarni granted full permission to render
@@ -294,7 +294,7 @@ live with a `?v=<commit>` URL (see the cache-lag note above).
 ## Credits
 
 - Verse analysis: the Samsaadhanii e-reader, Computational Linguistics
-  Group, University of Hyderabad — https://sanskrit.uohyd.ac.in/scl/ —
+  Group, University of Hyderabad — https://scl.samsaadhanii.in/scl/ —
   developed under the guidance of Prof. Amba Kulkarni. E-reader:
   https://ereaders.samsaadhanii.in/books/ereaders/
 - Permission to render these books, including other Samsaadhanii books,
