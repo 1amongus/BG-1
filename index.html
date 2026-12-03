@@ -729,6 +729,59 @@
       .ov-body .k-hub-block { padding: 10px 0 12px; }
       .ov-body .quiz-opt { padding: 11px 14px; font-size: 15.5px; min-height: 46px; margin-bottom: 8px; }
       .ov-body .complete-c { padding-top: 12px; }
+
+      .desk-sidebar, .desk-verse, .desk-analysis-extra, .desk-graph { display: none; }
+      @media (min-width: 1024px) {
+        .desk-sidebar {
+          position: fixed; inset: 0 auto 0 0; z-index: 2; width: 272px;
+          display: flex; flex-direction: column; background: var(--bg-deep);
+          border-right: 1px solid var(--line); padding: 18px 12px; gap: 12px;
+        }
+        .desk-brand { text-align: left; background: none; border: 0; color: var(--ink); font-size: 25px; font-weight: 600; }
+        .desk-brand small { display: block; font-size: 14px; color: var(--ink-soft); font-weight: 400; }
+        .desk-summary { font-size: 14px; color: var(--ink-soft); }
+        .desk-summary strong { color: var(--gold); }
+        .desk-sidebar nav { flex: 1; min-height: 0; overflow-y: auto; }
+        .desk-section, .desk-chapter, .desk-verse-link {
+          display: block; width: 100%; text-align: left; color: var(--ink);
+          background: none; border: 1px solid transparent; border-radius: 8px; padding: 7px 9px;
+        }
+        .desk-section { font-size: 17px; font-weight: 700; margin-top: 10px; color: var(--accent); }
+        .desk-chapter { font-size: 14px; }
+        .desk-chapter small { display: block; color: var(--ink-soft); }
+        .desk-verse-link { font-size: 14px; padding-left: 24px; }
+        .desk-sidebar button:hover { background: var(--card); }
+        .desk-sidebar [aria-current] { background: var(--gold-soft); border-color: var(--gold); }
+        .desk-verse-link.done { color: var(--good); }
+        #deskStreakSlot { font-size: 14px; color: var(--ink-soft); }
+        .wrap { margin: 0 0 0 272px; max-width: none; width: calc(100% - 272px); padding: 0 28px; }
+        .screen { max-width: none; }
+        #screen-home { overflow-y: auto; padding: 24px 0; }
+        #screen-home .sec-list:not(.home-more) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        #screen-home .sec-row { flex-wrap: wrap; }
+        #screen-home .sec-name .dev { display: block; margin-left: 0; }
+        #screen-home footer.note { margin-top: 28px; }
+        #screen-section { overflow-y: auto; }
+        #screen-section .ch-home { justify-content: flex-start; padding-top: 24px; }
+        .screen-back, #backToTiles, #ovClose, .back-bar { display: none; }
+        .wrap.desk-lesson > .page-view { display: none; }
+        #overlay { position: static; inset: auto; z-index: auto; flex: 1; min-height: 0; width: 100%; }
+        #overlay .ov-inner { max-width: none; width: 100%; }
+        #overlay .ov-body { min-height: 0; }
+        #overlay .ov-inner.desk-split { display: grid; grid-template-columns: 44% 56%; align-items: start; padding: 0; }
+        .desk-verse { display: block; position: sticky; top: 0; max-height: calc(100dvh - 160px); overflow-y: auto; padding: 24px 20px 32px 0; border-right: 1px solid var(--line); }
+        .desk-verse .rd-translit { overflow-wrap: anywhere; }
+        .desk-verse summary { cursor: pointer; color: var(--accent); }
+        .desk-analysis { min-width: 0; overflow: auto; padding: 24px 0 32px 24px; }
+        .desk-analysis > .verse-card, .desk-analysis > .transl { display: none; }
+        .desk-analysis-extra { display: block; }
+        .desk-graph { display: block; grid-column: 1 / -1; min-width: 0; width: 100%; max-width: none; overflow-x: auto; padding-bottom: 32px; border-top: 1px solid var(--line); }
+        .karaka { width: 100%; max-width: none; overflow-x: auto; }
+        .karaka .k-list { min-width: min-content; }
+        .karaka.k-multi { grid-template-columns: minmax(0, 1fr); }
+        .ov-foot .inner { max-width: none; }
+        #progressToggleBtn { display: none; }
+      }
     </style>
   </head>
   <body>
@@ -18005,6 +18058,8 @@ function resetProgress(){ if (!confirm("Reset all progress? This clears your com
     var open = progressControls.hidden;
     progressControls.hidden = !open;
     progressToggleBtn.setAttribute("aria-expanded", String(open));
+    var deskProgress = el("deskProgress");
+    if (deskProgress) deskProgress.setAttribute("aria-expanded", String(open));
   });
       var crossCard = pageA.querySelector(".opt-card.cross-link");
       if (crossCard) crossCard.remove();
@@ -18039,6 +18094,7 @@ function resetProgress(){ if (!confirm("Reset all progress? This clears your com
         curScreen = name;
         for (var k in SCREENS) SCREENS[k].hidden = k !== name;
         if (name === "home") refreshSectionProgress();
+        refreshDesk();
       }
       function openSection(i) {
         curSection = i;
@@ -18139,6 +18195,7 @@ function resetProgress(){ if (!confirm("Reset all progress? This clears your com
         var sb = el("startBtn");
         if (nx === null) { sb.textContent = "Review verse १"; sb.onclick = function () { openLesson(1); }; }
         else { sb.textContent = (chDone() === 0 ? "Start" : "Continue with") + " verse " + devNum(nx); sb.onclick = function () { openLesson(nx); }; }
+        refreshDesk();
       }
 
       /* ================= Lesson overlay ================= */
@@ -18160,6 +18217,8 @@ function resetProgress(){ if (!confirm("Reset all progress? This clears your com
         var frac = chDone() + (L ? (STEP_FRAC[L.step] || 0) * (L.wasDone ? 0 : 1) : 0);
         ovProg.style.width = Math.min(100, Math.round((frac / CV().length) * 100)) + "%";
         ovXp.textContent = devNum(xp) + " XP";
+        layoutDeskLesson();
+        refreshDesk();
       }
 
       function openLesson(n) {
@@ -18167,11 +18226,14 @@ function resetProgress(){ if (!confirm("Reset all progress? This clears your com
         var v = CV()[n - 1];
         L = { v: v, step: "read", selWord: -1, selOpt: -1, checked: false, wasDone: !!done[dkey(n)] };
         overlay.hidden = false;
+        document.querySelector(".wrap").classList.add("desk-lesson");
         document.body.style.overflow = "hidden";
         renderRead();
+        renderDeskVerses();
       }
       function closeLesson() {
         overlay.hidden = true;
+        document.querySelector(".wrap").classList.remove("desk-lesson");
         document.body.style.overflow = "";
         L = null;
         refreshPath();
@@ -18246,7 +18308,7 @@ function resetProgress(){ if (!confirm("Reset all progress? This clears your com
         setFeedback("", "");
         ovBody.innerHTML = '<p class="step-kicker dev">सोपानम् ३ / ४ · अन्वयः · कारकचक्रम्</p>' +
           '<h3 class="step-title dev">वाक्यं सरलक्रमेण पश्यतु</h3>' +
-          anvayaHTML(v) + karakaHTML(v);
+          anvayaHTML(v) + '<div class="lesson-karaka">' + karakaHTML(v) + '</div>';
         setAction("अग्रे · परीक्षणम्", true, function () { L.step = "quiz"; renderQuiz(); });
         setProgress();
         ovBody.parentElement.scrollTop = 0;
@@ -18364,11 +18426,16 @@ function resetProgress(){ if (!confirm("Reset all progress? This clears your com
         if (scroll && window.innerWidth <= 820) detailEl.scrollIntoView({ behavior: "smooth", block: "start" });
       }
 
-      function renderReader() {
-        var v = CV()[curVerse - 1];
+      function wordTableHTML(v) {
         var rows = v.words.map(function (w) {
           return "<tr><td class='w dev'>" + esc(w[0]) + "</td><td class='t'>" + esc(w[1]) + "</td><td>" + esc(w[2]) + "</td></tr>";
         }).join("");
+        return '<table class="wtable"><caption>Word by word · पदविश्लेषः</caption>' +
+          "<thead><tr><th>Word</th><th>Transliteration</th><th>Meaning</th></tr></thead><tbody>" + rows + "</tbody></table>";
+      }
+
+      function renderReader() {
+        var v = CV()[curVerse - 1];
         detailEl.innerHTML =
           '<div class="rd-head"><h3>Verse ' + v.n + '</h3><span class="spk dev">' + esc(v.speaker) + '</span></div>' +
           '<p class="rd-verse dev">' + esc(v.text) + "</p>" +
@@ -18377,8 +18444,7 @@ function resetProgress(){ if (!confirm("Reset all progress? This clears your com
           '<p class="rd-context">' + esc(v.context) + "</p>" +
           '<div class="rd-tools"><button class="mini-btn" id="tglTranslit" aria-pressed="' + showTranslit + '">' +
             (showTranslit ? "Hide transliteration" : "Show transliteration") + "</button></div>" +
-          '<table class="wtable"><caption>Word by word · पदविश्लेषः</caption>' +
-          "<thead><tr><th>Word</th><th>Transliteration</th><th>Meaning</th></tr></thead><tbody>" + rows + "</tbody></table>" +
+          wordTableHTML(v) +
           anvayaHTML(v) + karakaHTML(v) + padaHTML(v) +
           '<div class="rd-nav">' +
             '<button class="btn plain" id="rdPrev"' + (curVerse === 1 ? " disabled" : "") + ">" + (curVerse === 1 ? "← Previous" : "← Verse " + (curVerse - 1)) + "</button>" +
@@ -18411,6 +18477,7 @@ function resetProgress(){ if (!confirm("Reset all progress? This clears your com
         renderReaderList();
         renderReader();
         refreshPath();
+        renderDeskVerses();
     saveProgress();
       }
       Array.prototype.forEach.call(document.querySelectorAll(".ch-tab"), function (t) {
@@ -18438,6 +18505,156 @@ function resetProgress(){ if (!confirm("Reset all progress? This clears your com
       });
 
       (function () { var ex = el("exportProgressBtn"); if (ex) ex.addEventListener("click", exportProgress); var im = el("importProgressBtn"); if (im) im.addEventListener("click", function () { var f = el("importProgressFile"); if (f) f.click(); }); var fi = el("importProgressFile"); if (fi) fi.addEventListener("change", function () { importProgressFile(fi.files && fi.files[0]); fi.value = ""; }); var rs = el("resetProgressBtn"); if (rs) rs.addEventListener("click", resetProgress); })();
+
+      /* Desktop shell reuses the drill-down navigation and lesson content. */
+      var deskMedia = window.matchMedia("(min-width: 1024px)");
+      var deskSidebar = document.createElement("aside");
+      deskSidebar.className = "desk-sidebar";
+      deskSidebar.setAttribute("aria-label", "Study desk");
+      deskSidebar.innerHTML = '<button type="button" class="desk-brand">BG-1<small>Learn the Gita verse by verse, through its grammar.</small></button>' +
+        '<div class="desk-summary" id="deskSummary" aria-live="polite"></div>' +
+        '<div id="deskStreakSlot">Streak coming soon</div><nav aria-label="Chapters and verses"></nav>' +
+        '<button type="button" class="btn ghost" id="deskProgress" aria-controls="progressControls" aria-expanded="false">Progress</button>';
+      document.body.insertBefore(deskSidebar, document.querySelector(".wrap"));
+      deskSidebar.querySelector(".desk-brand").addEventListener("click", function () {
+        if (!overlay.hidden) closeLesson();
+        showPage("a");
+      });
+      Array.prototype.forEach.call(chaptersEl.querySelectorAll(".ch-group"), function (group, i) {
+        var section = document.createElement("div");
+        var heading = document.createElement("button");
+        heading.type = "button";
+        heading.className = "desk-section";
+        heading.textContent = ["Karma 1-6", "Bhakti 7-12", "Jnana 13-18"][i];
+        heading.addEventListener("click", function () {
+          if (!overlay.hidden) closeLesson();
+          if (currentPage !== "a") showPage("a");
+          openSection(i);
+        });
+        section.appendChild(heading);
+        Array.prototype.forEach.call(group.querySelectorAll(".ch-tile"), function (tile) {
+          var ch = +tile.getAttribute("data-ch");
+          var button = document.createElement("button");
+          button.type = "button";
+          button.className = "desk-chapter";
+          button.setAttribute("data-desk-ch", String(ch));
+          button.innerHTML = esc(ch + " · " + tile.querySelector(".name").textContent) + '<small></small>';
+          button.addEventListener("click", function () {
+            if (!overlay.hidden) closeLesson();
+            if (currentPage !== "a") showPage("a");
+            tile.click();
+          });
+          section.appendChild(button);
+          var verses = document.createElement("div");
+          verses.id = "deskVerses" + ch;
+          section.appendChild(verses);
+        });
+        deskSidebar.querySelector("nav").appendChild(section);
+      });
+      el("deskProgress").addEventListener("click", function () {
+        if (!overlay.hidden) closeLesson();
+        showPage("a");
+        progressToggleBtn.click();
+      });
+      function refreshDesk() {
+        if (!deskSidebar) return;
+        var total = 0, completed = 0;
+        Array.prototype.forEach.call(deskSidebar.querySelectorAll("[data-desk-ch]"), function (button) {
+          var ch = +button.getAttribute("data-desk-ch");
+          var verses = CHAPTERS[ch].verses;
+          var count = verses.filter(function (v) { return !!done[ch + ":" + v.n]; }).length;
+          total += verses.length; completed += count;
+          button.querySelector("small").textContent = count + " / " + verses.length + " verses done";
+          if (ch === CH && (curScreen === "chapter" || L)) button.setAttribute("aria-current", "true");
+          else button.removeAttribute("aria-current");
+          el("deskVerses" + ch).hidden = ch !== CH || (curScreen !== "chapter" && !L);
+        });
+        el("deskSummary").innerHTML = completed + " / " + total + " verses done · <strong>" + devNum(xp) + " XP</strong>";
+        Array.prototype.forEach.call(deskSidebar.querySelectorAll("[data-desk-verse]"), function (button) {
+          var n = +button.getAttribute("data-desk-verse");
+          button.classList.toggle("done", !!done[dkey(n)]);
+          if (L && L.v.n === n) button.setAttribute("aria-current", "step");
+          else button.removeAttribute("aria-current");
+        });
+      }
+
+      function renderDeskVerses() {
+        if (!deskSidebar) return;
+        Array.prototype.forEach.call(deskSidebar.querySelectorAll('[id^="deskVerses"]'), function (list) { list.innerHTML = ""; });
+        CV().forEach(function (v) {
+          var button = document.createElement("button");
+          button.type = "button";
+          button.className = "desk-verse-link";
+          button.setAttribute("data-desk-verse", String(v.n));
+          button.textContent = "Verse " + CH + "." + v.n;
+          button.addEventListener("click", function () { openLesson(v.n); });
+          el("deskVerses" + CH).appendChild(button);
+        });
+        refreshDesk();
+      }
+
+      function layoutDeskLesson() {
+        ovBody.classList.toggle("desk-split", !!ovBody.querySelector(".desk-analysis"));
+        if (!L || !deskMedia.matches || ["read", "pada", "anvaya"].indexOf(L.step) === -1 || ovBody.querySelector(".desk-analysis")) return;
+        var v = L.v;
+        var analysis = document.createElement("div");
+        analysis.className = "desk-analysis";
+        while (ovBody.firstChild) analysis.appendChild(ovBody.firstChild);
+        var pin = document.createElement("div");
+        pin.className = "desk-verse";
+        pin.innerHTML = verseCardHTML(v, true) + '<p class="rd-translit">' + esc(v.translit) + '</p>';
+        var translation = analysis.querySelector(".transl");
+        if (translation) {
+          translation._deskPlaceholder = document.createComment("translation");
+          translation.before(translation._deskPlaceholder);
+          pin.appendChild(translation);
+        }
+        var extra = document.createElement("div");
+        extra.className = "desk-analysis-extra";
+        extra.innerHTML = wordTableHTML(v) + (L.step === "anvaya" ? "" : anvayaHTML(v));
+        analysis.appendChild(extra);
+        var graph = analysis.querySelector(".lesson-karaka");
+        if (graph) {
+          graph._deskPlaceholder = document.createComment("karaka graph");
+          graph.before(graph._deskPlaceholder);
+        } else {
+          graph = document.createElement("div");
+          graph.innerHTML = karakaHTML(v);
+        }
+        graph.classList.add("desk-graph");
+        ovBody.appendChild(pin);
+        ovBody.appendChild(analysis);
+        ovBody.appendChild(graph);
+        ovBody.classList.add("desk-split");
+      }
+
+      function syncDeskLayout() {
+        if (deskMedia.matches) document.querySelector(".wrap").appendChild(overlay);
+        else document.body.appendChild(overlay);
+        overlay.setAttribute("role", deskMedia.matches ? "region" : "dialog");
+        if (deskMedia.matches) overlay.removeAttribute("aria-modal");
+        else overlay.setAttribute("aria-modal", "true");
+        if (deskMedia.matches) layoutDeskLesson();
+        else {
+          var analysis = ovBody.querySelector(".desk-analysis");
+          if (analysis) {
+            var translation = ovBody.querySelector(".desk-verse .transl");
+            if (translation) translation._deskPlaceholder.replaceWith(translation);
+            var graph = ovBody.querySelector(".desk-graph");
+            if (graph._deskPlaceholder) {
+              graph.classList.remove("desk-graph");
+              graph._deskPlaceholder.replaceWith(graph);
+            } else graph.remove();
+            analysis.querySelector(".desk-analysis-extra").remove();
+            ovBody.querySelector(".desk-verse").remove();
+            while (analysis.firstChild) ovBody.appendChild(analysis.firstChild);
+            analysis.remove();
+          }
+        }
+        if (!deskMedia.matches || !ovBody.querySelector(".desk-analysis")) ovBody.classList.remove("desk-split");
+      }
+      deskMedia.addEventListener("change", syncDeskLayout);
+      syncDeskLayout();
   loadProgress();
   setChapter(CH);
       showScreen("home");
