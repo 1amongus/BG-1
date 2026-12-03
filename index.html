@@ -1039,6 +1039,10 @@
 
     <script>
       "use strict";
+  // GA4 click tracking (guarded: no-op if GTM/gtag is blocked).
+  function trackEvent(name, params) {
+    try { if (typeof window.gtag === "function") window.gtag("event", name, params || {}); } catch (e) {}
+  }
       var DEV_DIGITS = ["०","१","२","३","४","५","६","७","८","९"];
       function devNum(n) { return String(n).split("").map(function (c) { return DEV_DIGITS[+c]; }).join(""); }
 
@@ -18121,6 +18125,7 @@
       }
 
       function openLesson(n) {
+    trackEvent("verse_opened", { chapter: CH, verse: n });
         var v = CV()[n - 1];
         L = { v: v, step: "read", selWord: -1, selOpt: -1, checked: false, wasDone: !!done[dkey(n)] };
         overlay.hidden = false;
@@ -18370,7 +18375,7 @@
         refreshPath();
       }
       Array.prototype.forEach.call(document.querySelectorAll(".ch-tab"), function (t) {
-        t.addEventListener("click", function () { setChapter(+t.getAttribute("data-ch")); });
+        t.addEventListener("click", function () { setChapter(+t.getAttribute("data-ch")); trackEvent("chapter_opened", { chapter: +t.getAttribute("data-ch") }); });
       });
 
       /* ============ Home chapter tiles (main view navigation) ============ */
@@ -18384,7 +18389,7 @@
             return;
           }
           note.hidden = true;
-          setChapter(+t.getAttribute("data-ch"));
+          setChapter(+t.getAttribute("data-ch")); trackEvent("chapter_opened", { chapter: +t.getAttribute("data-ch") });
           curSection = Math.floor((CH - 1) / 6);
           showScreen("chapter");
         });
