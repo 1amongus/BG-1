@@ -61,9 +61,7 @@ is how the live site is served).
 - **No images.** There are no `<img>` tags and no image assets; the only
   inline SVG is a decorative motif. All artwork is CSS/SVG woven into
   backgrounds.
-- **No persistence.** Lesson progress and XP live in memory only — the page
-  uses no `localStorage` or `sessionStorage`, so reloading resets the
-  session. (Adding persistence is a natural first contribution; see below.)
+- **Progress is saved on this device.** Lesson progress, XP and the last chapter are saved in `localStorage` (key `bg1-progress-v1`) whenever a verse is completed or the chapter changes, so reloading resumes where you left off. Nothing leaves the device — there is no account and no server. The home screen also has Export / Import / Reset controls for the saved progress.
 - **Responsive, phone-first.** 15 media queries; the drill-down navigation
   (home → section → chapter → lesson) is designed so a whole chapter's verse
   buttons fit one phone screen with no page scroll. The page declares
@@ -232,10 +230,7 @@ python3 -m http.server 8000
 
 ### Ideas with pointers
 
-- **Persist progress.** `done` (an in-memory object keyed by `dkey()`) and
-  `xp` are the whole progress state. Saving/restoring them with
-  `localStorage` in `openLesson` / `renderComplete` is a small, contained
-  change.
+- **Persist progress.** Done — progress is now saved in `localStorage` (see above); `done`, `xp` and the current chapter are the saved state.
 - **Search.** Iterate `CHAPTERS` and match against verse text, pada words,
   or morph strings; link hits to `openLesson` via `setChapter` first.
 - **Audio / chanting.** Add a per-verse audio URL to the verse records and
@@ -292,7 +287,7 @@ live with a `?v=<commit>` URL (see the cache-lag note above).
 - The lesson overlay scrolls internally on phones for the largest karaka
   graphs and the 14 largest pada tables (27–34 rows). The rest of the app
   has zero page scroll by design.
-- Progress resets on reload (no persistence yet).
+- Progress is saved on this device in `localStorage` and survives reloads; Export / Import / Reset controls are on the home screen.
 - द्योतक graying is applied and verified live (19 November 2026).
 - The Study Reader view is built but unlinked from home.
 

@@ -175,6 +175,9 @@
         border-radius: 10px; padding: 12px 16px; font-size: 15.5px; margin: 4px 0 0;
       }
       .ch-note[hidden] { display: none; }
+.progress-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; margin: 14px 0 0; font-size: 13px; color: var(--ink-soft); }
+.progress-row .btn { padding: 6px 12px; font-size: 13px; }
+.progress-row .progress-note { width: 100%; text-align: center; }
       .path-back { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 14px; }
       .path-back .path-ch-name { color: var(--ink-soft); font-size: 15.5px; }
       .path-back .path-ch-name strong { color: var(--ink); }
@@ -17885,9 +17888,18 @@
           '<p class="sec-note dev">कोष्ठकस्थं पदं स्रोतः-विश्लेषणेन अध्याहृतम् — मूलश्लोके नास्ति ।</p>';
       }
 
-      /* ================= Shared state (in-memory only) ================= */
+      /* ================= Shared state (saved in localStorage; see loadProgress/saveProgress) ================= */
       var done = {};            // "chapter:verse" -> true
       var xp = 0;
+
+/* ==== Progress saving (localStorage only; progress never leaves the device) ==== */
+var PROGRESS_KEY = "bg1-progress-v1";
+function loadProgress(){ try { var raw = localStorage.getItem(PROGRESS_KEY); if (!raw) return; var p = JSON.parse(raw); if (!p || typeof p !== "object") return; if (p.done && typeof p.done === "object") { var clean = {}; for (var k in p.done) { if (p.done[k]) clean[k] = true; } done = clean; } if (typeof p.xp === "number" && isFinite(p.xp) && p.xp >= 0) xp = Math.floor(p.xp); if (typeof p.chapter === "number" && isFinite(p.chapter)) { var c = Math.floor(p.chapter); if (c >= 1 && c <= 18) CH = c; } } catch (e) { /* Corrupt or unavailable storage: start fresh. */ } }
+function saveProgress(){ try { localStorage.setItem(PROGRESS_KEY, JSON.stringify({ v: 1, done: done, xp: xp, chapter: CH, updatedAt: new Date().toISOString() })); } catch (e) { /* Storage unavailable (e.g. private browsing): progress stays in memory only. */ } }
+function exportProgress(){ try { var blob = new Blob([JSON.stringify({ v: 1, done: done, xp: xp, chapter: CH, updatedAt: new Date().toISOString() }, null, 2)], { type: "application/json" }); var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "bg1-progress.json"; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 0); } catch (e) { alert("Could not export progress on this device."); } }
+function applyImportedProgress(p){ if (!p || typeof p !== "object") return false; if (p.done !== undefined && (typeof p.done !== "object" || p.done === null || Array.isArray(p.done))) return false; if (p.xp !== undefined && (typeof p.xp !== "number" || !isFinite(p.xp) || p.xp < 0)) return false; if (p.chapter !== undefined && (typeof p.chapter !== "number" || !isFinite(p.chapter) || Math.floor(p.chapter) < 1 || Math.floor(p.chapter) > 18)) return false; var clean = {}; if (p.done) { for (var k in p.done) { if (p.done[k] && /^\d+:\d+$/.test(k)) clean[k] = true; } } done = clean; xp = (typeof p.xp === "number") ? Math.floor(p.xp) : 0; CH = (typeof p.chapter === "number") ? Math.floor(p.chapter) : 1; saveProgress(); setChapter(CH); return true; }
+function importProgressFile(file){ if (!file) return; var reader = new FileReader(); reader.onload = function(){ try { var p = JSON.parse(reader.result); if (applyImportedProgress(p)) { alert("Progress imported."); } else { alert("That file does not look like exported BG-1 progress."); } } catch (e) { alert("That file does not look like exported BG-1 progress."); } }; reader.onerror = function(){ alert("Could not read that file."); }; reader.readAsText(file); }
+function resetProgress(){ if (!confirm("Reset all progress? This clears your completed verses and XP on this device.")) return; done = {}; xp = 0; setChapter(1); refreshPath(); try { localStorage.removeItem(PROGRESS_KEY); } catch (e) {} }
       function dkey(n) { return CH + ":" + n; }
       function chDone() {
         var c = 0;
@@ -17938,6 +17950,16 @@
         secList.appendChild(b);
       });
       scrHome.appendChild(secList);
+    // Progress controls (Export / Import / Reset) on the home screen, below the section tiles.
+    var progressRow = document.createElement("div");
+    progressRow.className = "progress-row";
+    progressRow.id = "progressRow";
+    progressRow.innerHTML = '<span class="progress-note">Progress is saved on this device only.</span>' +
+      '<button class="btn ghost" id="exportProgressBtn" type="button">Export progress</button>' +
+      '<button class="btn ghost" id="importProgressBtn" type="button">Import progress</button>' +
+      '<button class="btn ghost" id="resetProgressBtn" type="button">Reset progress</button>' +
+      '<input type="file" id="importProgressFile" accept="application/json,.json" hidden>';
+    scrHome.appendChild(progressRow);
       // Screen 1, lower tiles: the Kriyapada Quiz and a thank-you tile for
       // Samsaadhanii, demarcated from the section rows by a divider and a
       // quieter style (see .home-more in the CSS). The Study Reader (Option
@@ -18262,7 +18284,7 @@
         });
         if (picked.ok) {
           setFeedback("Correct — सुन्दरम्!", "ok");
-          if (!L.wasDone) { done[dkey(L.v.n)] = true; xp += 10; L.wasDone = true; }
+          if (!L.wasDone) { done[dkey(L.v.n)] = true; xp += 10; saveProgress(); L.wasDone = true; }
           setAction(L.v.n === CV().length ? "See your result" : "Complete verse " + devNum(L.v.n), true, function () { renderComplete(false); });
         } else {
           setFeedback("Not quite — the green one is this verse. Read it once more, then continue.", "no");
@@ -18373,6 +18395,7 @@
         renderReaderList();
         renderReader();
         refreshPath();
+    saveProgress();
       }
       Array.prototype.forEach.call(document.querySelectorAll(".ch-tab"), function (t) {
         t.addEventListener("click", function () { setChapter(+t.getAttribute("data-ch")); trackEvent("chapter_opened", { chapter: +t.getAttribute("data-ch") }); });
@@ -18398,7 +18421,9 @@
         openSection(curSection);
       });
 
-      setChapter(1);
+      (function () { var ex = el("exportProgressBtn"); if (ex) ex.addEventListener("click", exportProgress); var im = el("importProgressBtn"); if (im) im.addEventListener("click", function () { var f = el("importProgressFile"); if (f) f.click(); }); var fi = el("importProgressFile"); if (fi) fi.addEventListener("change", function () { importProgressFile(fi.files && fi.files[0]); fi.value = ""; }); var rs = el("resetProgressBtn"); if (rs) rs.addEventListener("click", resetProgress); })();
+  loadProgress();
+  setChapter(CH);
       showScreen("home");
       // Main screen is Option A; open on Option B only when its link/hash is used
       if (window.location.hash === "#option-b" || window.location.hash === "#page-b") {
