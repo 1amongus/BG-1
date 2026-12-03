@@ -178,6 +178,13 @@
 .progress-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; margin: 14px 0 0; font-size: 13px; color: var(--ink-soft); }
 .progress-row .btn { padding: 6px 12px; font-size: 13px; }
 .progress-row .progress-note { width: 100%; text-align: center; }
+
+/* Hamburger menu (home screen): progress controls live here. */
+.menu-btn { position: fixed; top: 12px; right: 12px; z-index: 60; width: 44px; height: 44px; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); font-size: 22px; line-height: 1; cursor: pointer; }
+.menu-panel { position: fixed; top: 64px; right: 12px; z-index: 60; display: flex; flex-direction: column; gap: 8px; min-width: 220px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); }
+.menu-panel[hidden] { display: none; }
+.menu-panel .btn { width: 100%; }
+.menu-note { font-size: 13px; color: var(--ink-soft); text-align: center; }
       .path-back { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 14px; }
       .path-back .path-ch-name { color: var(--ink-soft); font-size: 15.5px; }
       .path-back .path-ch-name strong { color: var(--ink); }
@@ -577,8 +584,8 @@
       .screen[hidden] { display: none; }
 
       /* Screen 1 — home: intro, three section rows, a demarcated pair of
-         lower tiles (quiz + thanks), footer */
-      #screen-home { padding-bottom: 12px; }
+         lower tiles (quiz + thanks), hamburger menu */
+      #screen-home { padding-top: 56px; padding-bottom: 12px; }
       #screen-home > * { flex: none; }
       #screen-home .intro { padding: 14px 0 0; max-width: none; }
       #screen-home .intro p { font-size: 15px; line-height: 1.45; }
@@ -806,7 +813,7 @@
     </svg>
     <div class="wrap">
       <header class="intro">
-        <p>The sacred dialogue of Krishna and Arjuna — on duty, devotion, and the path to inner freedom.</p>
+        <p>Learn the Gita verse by verse, through its grammar.</p>
       </header>
 
 
@@ -1019,9 +1026,7 @@
         </div>
       </div>
 
-      <footer class="note">
-        <p>Verse text: <em>Śrīmad Bhagavad Gītā</em>, all 700 verses — Ch. 1: 1–47 · Ch. 2: 1–72 · Ch. 3: 1–43 · Ch. 4: 1–42 · Ch. 5: 1–29 · Ch. 6: 1–47 · Ch. 7: 1–30 · Ch. 8: 1–28 · Ch. 9: 1–34 · Ch. 10: 1–42 · Ch. 11: 1–55 · Ch. 12: 1–20 · Ch. 13: 1–34 · Ch. 14: 1–27 · Ch. 15: 1–20 · Ch. 16: 1–24 · Ch. 17: 1–28 · Ch. 18: 1–78 — as presented in the <a href="https://ereaders.samsaadhanii.in/books/ereaders/#/read/shrimadbhagavadgita/1-1-1" target="_blank" rel="noopener">Samsaadhanii e-reader</a> (Computational Linguistics Group, University of Hyderabad).</p>
-      </footer>
+      
     </div>
 
     <!-- ============ LESSON OVERLAY ============ -->
@@ -17929,7 +17934,7 @@ function resetProgress(){ if (!confirm("Reset all progress? This clears your com
       SCREENS = { home: scrHome, section: scrSection, chapter: scrChapter };
 
       // Screen 1: intro, the three section rows, two demarcated lower
-      // tiles (quiz, Samsaadhanii thanks) and the coverage footer.
+      // tiles (quiz, Samsaadhanii thanks) and the hamburger menu.
       var introEl = document.querySelector("header.intro");
       if (introEl) scrHome.appendChild(introEl);
       var secList = document.createElement("nav");
@@ -17950,16 +17955,40 @@ function resetProgress(){ if (!confirm("Reset all progress? This clears your com
         secList.appendChild(b);
       });
       scrHome.appendChild(secList);
-    // Progress controls (Export / Import / Reset) on the home screen, below the section tiles.
-    var progressRow = document.createElement("div");
-    progressRow.className = "progress-row";
-    progressRow.id = "progressRow";
-    progressRow.innerHTML = '<span class="progress-note">Progress is saved on this device only.</span>' +
-      '<button class="btn ghost" id="exportProgressBtn" type="button">Export progress</button>' +
-      '<button class="btn ghost" id="importProgressBtn" type="button">Import progress</button>' +
-      '<button class="btn ghost" id="resetProgressBtn" type="button">Reset progress</button>' +
-      '<input type="file" id="importProgressFile" accept="application/json,.json" hidden>';
-    scrHome.appendChild(progressRow);
+      // Progress controls (Export / Import / Reset) live in the hamburger menu.
+  var menuBtn = document.createElement("button");
+  menuBtn.type = "button";
+  menuBtn.className = "menu-btn";
+  menuBtn.id = "menuBtn";
+  menuBtn.setAttribute("aria-label", "Menu");
+  menuBtn.setAttribute("aria-haspopup", "true");
+  menuBtn.setAttribute("aria-expanded", "false");
+  menuBtn.textContent = "☰";
+  var menuPanel = document.createElement("div");
+  menuPanel.className = "menu-panel";
+  menuPanel.id = "menuPanel";
+  menuPanel.hidden = true;
+  menuPanel.innerHTML = '<span class="menu-note">Progress is saved on this device only.</span>' +
+    '<button class="btn ghost" id="exportProgressBtn" type="button">Export progress</button>' +
+    '<button class="btn ghost" id="importProgressBtn" type="button">Import progress</button>' +
+    '<button class="btn ghost" id="resetProgressBtn" type="button">Reset progress</button>' +
+    '<input type="file" id="importProgressFile" accept="application/json,.json" hidden>';
+  scrHome.appendChild(menuBtn);
+  scrHome.appendChild(menuPanel);
+  function closeMenu() { menuPanel.hidden = true; menuBtn.setAttribute("aria-expanded", "false"); }
+  menuBtn.addEventListener("click", function (e) {
+    e.stopPropagation();
+    var open = menuPanel.hidden;
+    menuPanel.hidden = !open;
+    menuBtn.setAttribute("aria-expanded", String(open));
+  });
+  menuPanel.addEventListener("click", function (e) {
+    e.stopPropagation();
+    var t = e.target;
+    if (t && (t.id === "exportProgressBtn" || t.id === "importProgressBtn" || t.id === "resetProgressBtn")) closeMenu();
+  });
+  document.addEventListener("click", closeMenu);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeMenu(); });
       // Screen 1, lower tiles: the Kriyapada Quiz and a thank-you tile for
       // Samsaadhanii, demarcated from the section rows by a divider and a
       // quieter style (see .home-more in the CSS). The Study Reader (Option
@@ -17983,7 +18012,7 @@ function resetProgress(){ if (!confirm("Reset all progress? This clears your com
       thanksTile.innerHTML = '<span class="sec-main"><span class="sec-name">Thank you, Samsaadhanii<span class="dev">धन्यवादः</span></span>' +
         '<span class="sec-range">For the e-reader and its own analysis — <span class="dev">अन्वयः</span>, <span class="dev">कारकचक्रम्</span>, <span class="dev">पदपरिचयः</span> — behind every lesson here.</span>' +
         '<span class="sec-range">With gratitude, all verse analysis here is from the Samsaadhanii e-reader (Computational Linguistics Group, University of Hyderabad).</span></span>' +
-        '<span class="sec-chev" aria-hidden="true">›</span>';
+        '<span class="sec-chev" aria-hidden="true">↗</span>';
       moreList.appendChild(thanksTile);
       scrHome.appendChild(moreList);
       var quizLinkEl = pageA.querySelector(".quiz-link");
