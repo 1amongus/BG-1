@@ -7,7 +7,7 @@
   (function () {
     var ua = navigator.userAgent || "";
     var isAndroidWebView = /\bwv\b/.test(ua);
-    var isIOSWebView = /(iPhone|iPad|iPod)/.test(ua) && !/Safari\//.test(ua);
+    var isIOSWebView = /AppleWebKit\//.test(ua) && !/Safari\//.test(ua);
     if (isAndroidWebView || isIOSWebView) return;
     window.dataLayer = window.dataLayer || [];
     window.gtag = function () { dataLayer.push(arguments); };
